@@ -66,7 +66,7 @@ def make_caption(topic):
         "Return only the caption text, nothing else."
     )
     resp = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-    return resp.text.strip()[:2200]  # Instagram caption limit
+    return (resp.text or "").strip()[:2200]  # Instagram caption limit
 
 
 def image_url(filename):
