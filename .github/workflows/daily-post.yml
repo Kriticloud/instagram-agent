@@ -1,1 +1,50 @@
+name: Daily Instagram post
 
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 03:30 UTC = 09:00 IST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the caption, do not post"
+        type: boolean
+        default: true
+      post_date:
+        description: "Optional date to post (YYYY-MM-DD), for testing"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Generate caption and post
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          POST_DATE: ${{ inputs.post_date }}
+        run: python post.py
+
+      - name: Remember what was posted
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posted.txt 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Record post" && git push)
