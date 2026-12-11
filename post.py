@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-API = "https://graph.instagram.com/v25.0"
+API = "https://graph.instagram.com/v26.0"
 TZ = ZoneInfo("Asia/Kolkata")
 
 # ---- Edit these -------------------------------------------------------------
@@ -66,7 +66,7 @@ def make_caption(topic):
         "Return only the caption text, nothing else."
     )
     resp = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-    return (resp.text or "").strip()[:2200]  # Instagram caption limit
+    return resp.text.strip()[:2200]  # Instagram caption limit
 
 
 def image_url(filename):
@@ -82,8 +82,9 @@ def ig_user_id():
     if os.getenv("IG_USER_ID"):
         return os.environ["IG_USER_ID"]
     me = check(requests.get(f"{API}/me", headers=headers(),
-                            params={"fields": "user_id"}, timeout=30))
-    return str(me["user_id"])
+                            params={"fields": "user_id,username"}, timeout=30))
+    item = me["data"][0] if "data" in me else me  # API may wrap the result in a list
+    return str(item["user_id"])
 
 
 def create_container(ig_id, url, caption):
